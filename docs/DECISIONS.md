@@ -8,10 +8,30 @@ Hosted CI uses the `ubuntu-24.04` runner label and the `3.10` Python selector. T
 
 Phase 0 uses only the standard library at runtime. Its tests use unittest assertions and are discoverable by both unittest and pytest, allowing a local test run before dependency installation.
 
-## Phase 1 dependency selection
-
-Pandas, NumPy, Plotly, Streamlit, DuckDB, and Parquet support are planned. Verify each candidate's Python requirement, platform wheels for local macOS and CI Linux, and shared dependency constraints before selecting versions. Verify Parquet round-tripping through the chosen storage path before deciding whether a separate package such as PyArrow is needed. Record resolved versions with the first reproducible dataset and experiment environment.
-
 ## Module boundaries and fixtures
 
 Use a source-layout modular package so dashboard code and market-data adapters can evolve independently of research and simulation. Define implementation contracts as each phase needs them. Use hand-authored CSV fixtures to verify bar shape and chronology without any provider dependencies. Fixture timestamps identify bar close in UTC. Future ingestion must separately represent when a bar became available.
+
+## Phase 1 historical data and dashboard
+
+Use explicit, versioned schedules rather than inferred weekday hours. Python's `zoneinfo` uses the operating system's IANA timezone database on supported macOS and Linux environments. Calendar snapshots preserve the resolved UTC boundaries and separate absent observations from scheduled closures. Add an exchange-calendar adapter only after selecting and validating a real venue and data source. The [OHLCV contract](OHLCV_CONTRACT.md) defines cutoff, gap, and vintage behavior.
+
+Use immutable, checksummed local JSON snapshots for bounded datasets. Keep ingestion format independent of storage, so approved Parquet and CSV inputs share identical validation. Defer DuckDB until there is a workload that needs analytical queries on larger data. The dashboard view takes explicit time and annotation inputs and can be reused for replay. The EMA is a pure standard-library calculation.
+
+| Dependency | Python 3.10 assessment and selection |
+| --- | --- |
+| Streamlit | Select 1.64.0 for the local UI and AppTest. This release supports Python 3.10. [PyPI metadata](https://pypi.org/project/streamlit/1.64.0/) |
+| Plotly | Select 6.8.0 for charts and drawing controls. It supports Python 3.10. [PyPI metadata](https://pypi.org/project/plotly/6.8.0/) |
+| PyArrow | Select 24.0.0 for Parquet. CPython 3.10 wheels are published for Apple Silicon macOS 12+ and glibc Linux x86-64. This version satisfies Streamlit's declared range. [PyPI wheels](https://pypi.org/project/pyarrow/24.0.0/) · [Streamlit dependencies](https://github.com/streamlit/streamlit/blob/1.64.0/lib/pyproject.toml) |
+| Pandas and NumPy | Pin Pandas 2.3.3 and NumPy 2.2.6 as compatible Streamlit dependencies. Core data and EMA code use the standard library. [Pandas metadata](https://pypi.org/project/pandas/2.3.3/) · [NumPy metadata](https://pypi.org/project/numpy/2.2.6/) |
+| DuckDB | A 1.4.4 build is available for Python 3.10. Deferred until there is a storage or query requirement. [PyPI metadata](https://pypi.org/project/duckdb/1.4.4/) |
+| exchange-calendars | Version 4.13.4 declares Python 3.10 support. Deferred until a real exchange adapter is needed. [PyPI metadata](https://pypi.org/project/exchange-calendars/4.13.4/) |
+
+CI retains the core checks, then installs the dashboard extra with the development constraints and reruns pytest with the integration modules available. The core and integration suites have passed locally on Apple Silicon with CPython 3.10.11. Chrome checks at 1440×800 and 1024×720 verified the dashboard layout and that trend lines and zoom survive toggling the EMA.
+
+## Phase 1 limitations and follow-up
+
+- The demo uses fictional data and schedules. Before research use, validate an approved historical provider and venue calendar, including outages, revisions, availability timestamps, adjustment policy, and volume units.
+- The normalized contract accepts finalized one-minute bars for positive-price instruments and whole-number volume. Versioned JSON snapshots and in-memory processing are intended for bounded datasets. Evaluate indexed or columnar storage when larger datasets require it.
+- Chart zoom and trend lines are in-memory browser state. Reloading the page clears them. Persistent drawings and replay controls can build on the chart's cutoff-aware view interface.
+- The dashboard's direct dependencies have exact pins. Its additional transitive dependencies are resolved at installation. Record a fully resolved environment for reproducible research runs.
