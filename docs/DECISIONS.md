@@ -2,7 +2,9 @@
 
 ## Phase 0 Python and tooling
 
-Use the installed CPython 3.10.11 locally and the same patch version in CI. Package metadata sets Python 3.10 as the minimum. The setuptools backend floor supports modern editable installs used in the development setup. Pytest 8 and Ruff 0.x are selected with Python 3.10 in scope, and the Ruff target is explicitly set to Python 3.10. The package declares compatible tool ranges. Local development and CI install exact toolchain and dependency versions from `requirements-dev.txt` and then build with those installed tools. This pins versions. Wheel hashes and the CI runner image remain outside that guarantee. Validate installation and the hosted workflow when PyPI and GitHub Actions are available.
+Use the installed CPython 3.10.11 locally. Package metadata sets Python 3.10 as the minimum. The setuptools backend floor supports modern editable installs used in the development setup. Pytest 8 and Ruff 0.x are selected with Python 3.10 in scope, and the Ruff target is explicitly set to Python 3.10. The package declares compatible tool ranges. Local development and CI install exact toolchain and dependency versions from `requirements-dev.txt` and then build with those installed tools. CI's resolved Python patch, runner image revisions, and wheel hashes remain outside those dependency pins.
+
+Hosted CI uses the `ubuntu-24.04` runner label and the `3.10` Python selector. The explicit Ubuntu release avoids future changes to the `ubuntu-latest` label. The minor-version selector lets GitHub Actions choose an available patch for that runner after Python 3.10.11 could not be provisioned on Ubuntu 26.04 x64. Checkout and Python setup both use v7, which runs on Node.js 24. [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Checkout v7](https://github.com/actions/checkout/blob/v7/action.yml) · [Setup Python v7](https://github.com/actions/setup-python/blob/v7/action.yml)
 
 Phase 0 uses only the standard library at runtime. Its tests use unittest assertions and are discoverable by both unittest and pytest, allowing a local test run before dependency installation.
 
