@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-local credentials and generated research outputs
+.env.*
+!.env.example
+.aws/
+**/.streamlit/secrets.toml
+/credentials/
+/data/
+/artifacts/
