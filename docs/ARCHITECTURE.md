@@ -2,7 +2,7 @@
 
 Use a modular Python package under `src/price_action_lab`. Research and simulation components should run independently of the dashboard. Keep provider, storage, and UI details at their respective boundaries.
 
-Phase 0 creates the importable namespaces below. The table describes their planned responsibilities.
+Phase 1 implements the first data, indicator, and dashboard interfaces. The table describes each component's responsibilities as the project grows.
 
 | Component | Planned responsibility |
 | --- | --- |
@@ -22,4 +22,4 @@ Ingestion will preserve provider provenance and normalize bar timestamps to UTC.
 
 Research orchestration will supply versioned observations and settings to the simulator. Strategies submit order intent, risk rules constrain it, and simulation owns order and fill state. Analysis and reporting consume recorded outputs. The dashboard reads the same data and results through component interfaces.
 
-Parquet is the intended dataset format, with DuckDB for querying and Pandas and NumPy for transformations and numerical research. Plotly and Streamlit are the intended charting and dashboard tools. Phase 1 will establish concrete interfaces where ingestion and charting need them.
+Phase 1 reads canonical CSV and Parquet, then persists bounded local snapshots as checksummed JSON with the schedule and provenance embedded. PyArrow supplies Parquet ingestion. The Streamlit app displays Plotly charts built from a cutoff-aware chart view. That view accepts externally supplied annotations with availability timestamps. See the [OHLCV contract](OHLCV_CONTRACT.md) for boundaries and data semantics. DuckDB remains an option for larger analytical datasets.

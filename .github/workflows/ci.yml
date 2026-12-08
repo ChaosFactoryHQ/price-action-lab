@@ -22,3 +22,12 @@ jobs:
       - run: .venv/bin/python -m ruff check .
       - run: .venv/bin/python -m ruff format --check .
       - run: .venv/bin/python -m pytest
+      - name: Install Phase 1 integration extras
+        run: >-
+          .venv/bin/python -m pip install --index-url https://pypi.org/simple
+          --no-build-isolation -c requirements-dev.txt '.[dashboard]'
+      - run: .venv/bin/python -m pip check
+      - name: Run suite with dashboard and Parquet dependencies
+        run: |
+          .venv/bin/python -c 'import plotly.graph_objects, pyarrow.parquet, streamlit.testing.v1'
+          .venv/bin/python -m pytest
