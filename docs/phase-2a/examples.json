@@ -1,0 +1,810 @@
+{
+  "fixture_version": "phase-2a-synthetic/1",
+  "specification": "bar-counting/0.1-draft",
+  "synthetic": true,
+  "defaults": {
+    "bar_seconds": 60,
+    "tick_size": 1,
+    "equal_open": "ordered_ready_first",
+    "session": "carry",
+    "after_four": "cap_at_four",
+    "anchor": "none",
+    "outside": "suspend",
+    "signal_window": "next_scheduled",
+    "invalidation": "none"
+  },
+  "cases": [
+    {
+      "id": "BC-01",
+      "title": "First high attempt in a bull pullback",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "B1 seeds the comparison. B2 trades one tick above the entire B1 range high.",
+      "expected_entry": {
+        "1": "B2 trigger; eligible on exact open-time readiness under ordered equality"
+      }
+    },
+    {
+      "id": "BC-02",
+      "title": "First low attempt in a bear pullback",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 6, 7]
+      ],
+      "expected_structure": {
+        "2": "L1"
+      },
+      "rationale": "B2 trades below the B1 wick low.",
+      "expected_entry": {
+        "1": "B2 trigger; threshold 6"
+      }
+    },
+    {
+      "id": "BC-03",
+      "title": "High count at range bottom",
+      "context": "range_bottom",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "Qualified range location is supplied separately from the OHLC comparison."
+    },
+    {
+      "id": "BC-04",
+      "title": "Low count at range top",
+      "context": "range_top",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 6, 7]
+      ],
+      "expected_structure": {
+        "2": "L1"
+      },
+      "rationale": "Qualified range location is supplied separately from the OHLC comparison."
+    },
+    {
+      "id": "BC-05",
+      "title": "Range middle does not qualify",
+      "context": "neutral",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 6, 7]
+      ],
+      "expected_structure": {},
+      "rationale": "The same geometric extension occurs without a qualified correction."
+    },
+    {
+      "id": "BC-06",
+      "title": "Bear-coloured candle can be H1",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [10, 11, 8, 9]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "Close is below open, but the wick crosses the reference high."
+    },
+    {
+      "id": "BC-07",
+      "title": "Bull-coloured candle can be L1",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [7, 10, 6, 9]
+      ],
+      "expected_structure": {
+        "2": "L1"
+      },
+      "rationale": "Close is above open, but the wick crosses the reference low."
+    },
+    {
+      "id": "BC-08",
+      "title": "Body break stays below reference wick",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 12, 7, 8],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {},
+      "rationale": "The B2 body exceeds B1's body high while B2's complete high stays below 12."
+    },
+    {
+      "id": "BC-09",
+      "title": "Equal high never increments H",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 8, 10],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "3": "H1"
+      },
+      "rationale": "B2 ties the high and becomes the comparator; B3 is the first strict break."
+    },
+    {
+      "id": "BC-10",
+      "title": "Equal low never increments L",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [8, 10, 7, 8],
+        [9, 10, 6, 7]
+      ],
+      "expected_structure": {
+        "3": "L1"
+      },
+      "rationale": "B2 ties the low and becomes the comparator; B3 is outside on the low side alone."
+    },
+    {
+      "id": "BC-11",
+      "title": "Identical range never rearms",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [10, 11, 8, 9],
+        [10, 12, 9, 11]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "B3's different body does not matter. Its wick range is unchanged, so B4 is not H2."
+    },
+    {
+      "id": "BC-12",
+      "title": "Inside bar rearms the high count",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 9, 9],
+        [9, 11, 9, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "H2"
+      },
+      "rationale": "B3's strict lower high rearms H. B4 ties B3's low and breaks its high."
+    },
+    {
+      "id": "BC-13",
+      "title": "Inside bar rearms the low count",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 6, 7],
+        [8, 9, 7, 8],
+        [8, 9, 6, 7]
+      ],
+      "expected_structure": {
+        "2": "L1",
+        "4": "L2"
+      },
+      "rationale": "B3's higher low rearms L. B4 ties B3's high and breaks its low."
+    },
+    {
+      "id": "BC-14",
+      "title": "Consecutive higher highs count once",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [10, 12, 9, 11],
+        [11, 13, 10, 12]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "There is no lower high after H1."
+    },
+    {
+      "id": "BC-15",
+      "title": "Consecutive lower lows count once",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 6, 7],
+        [8, 9, 5, 6],
+        [7, 8, 4, 5]
+      ],
+      "expected_structure": {
+        "2": "L1"
+      },
+      "rationale": "There is no higher low after L1."
+    },
+    {
+      "id": "BC-16",
+      "title": "H2 needs no H1 fill or loss",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "H2"
+      },
+      "rationale": "A late B1 candidate cannot trigger in B2. B3 rearms the structural count anyway.",
+      "events": [
+        {
+          "bar": 1,
+          "availability_delay_s": 15
+        }
+      ],
+      "expected_entry": {
+        "1": "late for B2; no eligible trigger"
+      }
+    },
+    {
+      "id": "BC-17",
+      "title": "H1 through H4 reach optional exhaustion",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "H2",
+        "6": "H3",
+        "8": "H4"
+      },
+      "rationale": "After B8 the cap keeps the old correction exhausted, so B10 has no numbered event."
+    },
+    {
+      "id": "BC-18",
+      "title": "L1 through L4 reach optional exhaustion",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 6, 7],
+        [8, 10, 7, 9],
+        [9, 10, 6, 7],
+        [8, 10, 7, 9],
+        [9, 10, 6, 7],
+        [8, 10, 7, 9],
+        [9, 10, 6, 7],
+        [8, 10, 7, 9],
+        [9, 10, 6, 7]
+      ],
+      "expected_structure": {
+        "2": "L1",
+        "4": "L2",
+        "6": "L3",
+        "8": "L4"
+      },
+      "rationale": "After B8 the cap keeps the old correction exhausted."
+    },
+    {
+      "id": "BC-19",
+      "title": "Continue beyond four as an extension",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "H2",
+        "6": "H3",
+        "8": "H4",
+        "10": "extension(5)"
+      },
+      "rationale": "Changing the cap preserves labels through H4. The fifth event has no Brooks-style name.",
+      "policies": {
+        "after_four": "uncapped"
+      }
+    },
+    {
+      "id": "BC-20",
+      "title": "Outside with both extremes suspends counting",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 12, 6, 11],
+        [9, 11, 7, 10],
+        [10, 12, 8, 11]
+      ],
+      "expected_structure": {
+        "2": "ambiguous; suspend"
+      },
+      "rationale": "B2 breaks both extremes and closes bullish. The body cannot order the extremes."
+    },
+    {
+      "id": "BC-21",
+      "title": "Short-side outside remains ambiguous",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 12, 6, 7]
+      ],
+      "expected_structure": {
+        "2": "ambiguous; suspend"
+      },
+      "rationale": "A bearish close cannot establish which extreme occurred first."
+    },
+    {
+      "id": "BC-22",
+      "title": "One-sided outside high with equal low",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 7, 8]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "Only the high breaks strictly. The equal low is not a second break."
+    },
+    {
+      "id": "BC-23",
+      "title": "One-sided outside low with equal high",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 6, 8]
+      ],
+      "expected_structure": {
+        "2": "L1"
+      },
+      "rationale": "Only the low breaks strictly. The equal high is not a second break."
+    },
+    {
+      "id": "BC-24",
+      "title": "Fresh context after outside ambiguity",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 12, 6, 11],
+        [9, 10, 7, 8],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "ambiguous; suspend",
+        "4": "H1"
+      },
+      "rationale": "The explicitly qualified B3 correction seeds a new comparison.",
+      "events": [
+        {
+          "bar": 3,
+          "context": "bull_pullback",
+          "new_correction": true
+        }
+      ]
+    },
+    {
+      "id": "BC-25",
+      "title": "Intraday session carry",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "H2"
+      },
+      "rationale": "The overnight closure has no expected candle and the carry policy retains the count.",
+      "events": [
+        {
+          "bar": 3,
+          "start_s": 86400,
+          "new_session": true
+        }
+      ]
+    },
+    {
+      "id": "BC-26",
+      "title": "Intraday session reset",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "3": "reset: session",
+        "4": "H1"
+      },
+      "rationale": "The same OHLC yields a new H1 when a fresh context qualifies the opening B3.",
+      "policies": {
+        "session": "reset"
+      },
+      "events": [
+        {
+          "bar": 3,
+          "start_s": 86400,
+          "new_session": true,
+          "context": "bull_pullback",
+          "new_correction": true
+        }
+      ]
+    },
+    {
+      "id": "BC-27",
+      "title": "Scheduled break carries within a session",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "H2"
+      },
+      "rationale": "The midday break does not change the session or introduce a missing slot.",
+      "policies": {
+        "session": "reset"
+      },
+      "events": [
+        {
+          "bar": 3,
+          "start_s": 3600,
+          "scheduled_break": true
+        }
+      ]
+    },
+    {
+      "id": "BC-28",
+      "title": "New leg declared before a directional break",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [10, 12, 9, 11],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "3": "reset: new leg"
+      },
+      "rationale": "Known new-leg evidence terminates the old correction before B3. No fresh qualification.",
+      "events": [
+        {
+          "bar": 3,
+          "end_correction": "new leg"
+        }
+      ]
+    },
+    {
+      "id": "BC-29",
+      "title": "Anchor equality and wick-only crossing",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 12, 8, 10],
+        [9, 13, 8, 12],
+        [10, 14, 9, 13]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "4": "reset: anchor"
+      },
+      "rationale": "With anchor 12, B3 trades above it and closes exactly at it. B4 closes above and resets.",
+      "policies": {
+        "anchor": "close_through",
+        "anchor_price": 12
+      }
+    },
+    {
+      "id": "BC-30",
+      "title": "Close-through anchor outranks a raw break",
+      "context": "bear_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [8, 9, 5, 5],
+        [8, 9, 6, 8],
+        [8, 9, 4, 4]
+      ],
+      "expected_structure": {
+        "2": "L1",
+        "4": "reset: anchor"
+      },
+      "rationale": "B2 equals anchor 5 and gives L1. B3 rearms with a higher low. B4 both breaks B3's low and closes below 5; the anchor reset takes precedence.",
+      "policies": {
+        "anchor": "close_through",
+        "anchor_price": 5
+      }
+    },
+    {
+      "id": "BC-31",
+      "title": "Declared missing minute resets adjacency",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        null,
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1",
+        "3": "reset: data gap",
+        "5": "H1"
+      },
+      "rationale": "B3 is a scheduled slot declared missing before B4. Fresh B4 qualification seeds a new run.",
+      "events": [
+        {
+          "bar": 3,
+          "declare_missing_at_s": 180
+        },
+        {
+          "bar": 4,
+          "context": "bull_pullback",
+          "new_correction": true
+        }
+      ]
+    },
+    {
+      "id": "BC-32",
+      "title": "Out-of-order publication waits for the prefix",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1 @200s",
+        "3": "gap pending at 180s",
+        "4": "H2 @240s"
+      },
+      "rationale": "B2 closes at 120s and arrives at 200s, after B3. Process B2 then B3 at 200s.",
+      "events": [
+        {
+          "bar": 2,
+          "availability_delay_s": 80
+        }
+      ]
+    },
+    {
+      "id": "BC-33",
+      "title": "Opening gap beyond a live trigger",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [13, 14, 12, 13]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "B2 opens above the trigger at 11. Opening evidence establishes a trigger, without a fill price.",
+      "expected_entry": {
+        "1": "B2 opening trigger at open 13; no claim of a fill at 11"
+      }
+    },
+    {
+      "id": "BC-34",
+      "title": "Open establishes trigger before later adverse move",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [11, 13, 6, 8]
+      ],
+      "expected_structure": {
+        "2": "ambiguous; suspend"
+      },
+      "rationale": "The structurally outside candle opens at the trigger before any later breach below it.",
+      "policies": {
+        "invalidation": "opposite_extreme"
+      },
+      "expected_entry": {
+        "1": "B2 opening trigger; later touch of 7 is not a pre-trigger invalidation"
+      }
+    },
+    {
+      "id": "BC-35",
+      "title": "Both levels touched after an interior open",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 7, 9]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "The equal B2 low is not a structural downside break, but it touches the candidate invalidation.",
+      "policies": {
+        "invalidation": "opposite_extreme"
+      },
+      "expected_entry": {
+        "1": "B2 ambiguous_trigger; suppress executable trigger"
+      }
+    },
+    {
+      "id": "BC-36",
+      "title": "Ineligible opening despite a later-known H1",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "B1 arrives 30 seconds into B2. B2's high gives no crossing time within the interval.",
+      "events": [
+        {
+          "bar": 1,
+          "availability_delay_s": 30
+        }
+      ],
+      "expected_entry": {
+        "1": "late for B2; no executable trigger"
+      }
+    },
+    {
+      "id": "BC-37",
+      "title": "Equal timestamp with unknown processing order",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "B1 availability equals B2's scheduled open; source ordering is unspecified.",
+      "policies": {
+        "equal_open": "unknown"
+      },
+      "expected_entry": {
+        "1": "ordering_unknown at B2 open"
+      }
+    },
+    {
+      "id": "BC-38",
+      "title": "One-slot expiry even if price breaks a bar later",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "3": "H1"
+      },
+      "rationale": "The B1 threshold is 11 but B2 only reaches 10. B3 is an attempt against B2.",
+      "expected_entry": {
+        "1": "expired at B2 close",
+        "2": "B3 trigger under ordered equality"
+      }
+    },
+    {
+      "id": "BC-39",
+      "title": "Bounded later-slot variant with proven no prior crossing",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 10, 8, 9],
+        [9, 11, 8, 10]
+      ],
+      "expected_structure": {
+        "3": "H1"
+      },
+      "rationale": "B1 arrives during B2. At B3 open B2 is available and establishes no prior touch of 11.",
+      "policies": {
+        "signal_window": "first_eligible_within_two"
+      },
+      "events": [
+        {
+          "bar": 1,
+          "availability_delay_s": 30
+        }
+      ],
+      "expected_entry": {
+        "1": "B3 trigger for the older B1 candidate; B3 structure compares to B2"
+      }
+    },
+    {
+      "id": "BC-40",
+      "title": "Bounded later-slot variant with prior crossing",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [10, 12, 9, 11]
+      ],
+      "expected_structure": {
+        "2": "H1"
+      },
+      "rationale": "By B3 open B2 is available and shows the B1 threshold was already crossed.",
+      "policies": {
+        "signal_window": "first_eligible_within_two"
+      },
+      "events": [
+        {
+          "bar": 1,
+          "availability_delay_s": 30
+        }
+      ],
+      "expected_entry": {
+        "1": "withdrawn before B3; prior crossing in B2"
+      }
+    },
+    {
+      "id": "BC-41",
+      "title": "Eligible long candidate invalidated without trigger",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [8, 10, 6, 9]
+      ],
+      "expected_structure": {},
+      "rationale": "B2 reaches the adverse level but does not reach 11.",
+      "policies": {
+        "invalidation": "opposite_extreme"
+      },
+      "expected_entry": {
+        "1": "invalidated in B2"
+      }
+    },
+    {
+      "id": "BC-42",
+      "title": "Qualification received after the opening",
+      "context": "bull_pullback",
+      "bars": [
+        [9, 10, 7, 8],
+        [9, 11, 8, 10],
+        [10, 12, 9, 11],
+        [11, 13, 10, 12]
+      ],
+      "expected_structure": {
+        "4": "H1"
+      },
+      "rationale": "Context arrives during B2. B3 is the first eligible seed at its opening; B4 breaks B3's high.",
+      "events": [
+        {
+          "bar": 1,
+          "context": "neutral",
+          "new_correction": true
+        },
+        {
+          "bar": 2,
+          "context": "bull_pullback",
+          "new_correction": true,
+          "available_s": 90
+        }
+      ]
+    }
+  ]
+}

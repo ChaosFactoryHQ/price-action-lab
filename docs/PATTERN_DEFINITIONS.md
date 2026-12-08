@@ -2,6 +2,8 @@
 
 The entries below define the inventory for formal specification. Each candidate needs explicit, causal rules and independent validation before research use.
 
+The Phase 2B structural engine follows the amended [bar-counting specification](phase-2a/BAR_COUNTING.md). Phase 2A review material includes the [bar-counting transition specification](phase-2a/BAR_COUNTING.md), [synthetic candlestick examples](phase-2a/examples.html) with their [numerical fixtures](phase-2a/examples.json), and the [dashboard verification design](phase-2a/VERIFICATION_MODE.md). The original gallery is an archive. The [review pack](phase-2a/REVIEW_PACK.md) records the reviewed examples and Phase 2B amendments. Other pattern families remain unimplemented.
+
 | Candidate | Specification work |
 | --- | --- |
 | H1–H4 and L1–L4 | Define directional attempts, counting start and reset rules, equal highs or lows, and inside and outside bar treatment |

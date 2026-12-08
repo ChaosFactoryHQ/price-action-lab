@@ -21,8 +21,9 @@ jobs:
       - run: .venv/bin/python -m pip check
       - run: .venv/bin/python -m ruff check .
       - run: .venv/bin/python -m ruff format --check .
-      - run: .venv/bin/python -m pytest
-      - name: Install Phase 1 integration extras
+      - name: Run core suite before optional extras
+        run: .venv/bin/python -m pytest -ra
+      - name: Install dashboard and Parquet integration extras
         run: >-
           .venv/bin/python -m pip install --index-url https://pypi.org/simple
           --no-build-isolation -c requirements-dev.txt '.[dashboard]'
@@ -30,4 +31,12 @@ jobs:
       - name: Run suite with dashboard and Parquet dependencies
         run: |
           .venv/bin/python -c 'import plotly.graph_objects, pyarrow.parquet, streamlit.testing.v1'
-          .venv/bin/python -m pytest
+          .venv/bin/python -m pytest -ra --junitxml "$RUNNER_TEMP/pytest-integration.xml"
+          .venv/bin/python - "$RUNNER_TEMP/pytest-integration.xml" <<'PY'
+          import sys
+          from xml.etree import ElementTree
+
+          report = ElementTree.parse(sys.argv[1])
+          if report.findall(".//testcase/skipped"):
+              raise SystemExit("Integration suite must run without skips")
+          PY

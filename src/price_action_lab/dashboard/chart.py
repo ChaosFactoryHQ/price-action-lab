@@ -1,5 +1,6 @@
 """Plotly rendering for an already prepared chart view."""
 
+from .pattern_chart import add_pattern_traces
 from .view import ChartView
 
 DARK = {
@@ -39,6 +40,10 @@ def build_figure(
     show_ema: bool,
     levels: tuple[float, ...] = (),
     revision: str = "",
+    pattern_rows: tuple[dict, ...] = (),
+    pattern_labels: tuple[str, ...] = (),
+    pattern_layers: tuple[str, ...] = (),
+    pick_candles: bool = False,
 ):
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -156,6 +161,25 @@ def build_figure(
             row=1,
             col=1,
         )
+    if pattern_rows:
+        add_pattern_traces(
+            figure, closes, points, pattern_rows, pattern_labels, pattern_layers, palette["ink"]
+        )
+    if pick_candles:
+        figure.add_trace(
+            go.Scatter(
+                x=positions,
+                y=[bar.close for bar in bars],
+                customdata=[[bar.close_time.isoformat()] for bar in bars],
+                mode="markers",
+                name="Pick candle",
+                showlegend=False,
+                marker={"size": 7, "symbol": "circle-open", "color": "#4e8be6"},
+                hovertemplate="Select candle<extra></extra>",
+            ),
+            row=1,
+            col=1,
+        )
     figure.update_layout(
         template="plotly_dark" if dark else "plotly_white",
         height=465,
@@ -173,6 +197,7 @@ def build_figure(
         hoverdistance=15,
         spikedistance=-1,
         dragmode="pan",
+        clickmode="event+select" if pick_candles else "event",
         showlegend=True,
         newshape={"line": {"color": palette["average"], "width": 2}},
         uirevision=revision,

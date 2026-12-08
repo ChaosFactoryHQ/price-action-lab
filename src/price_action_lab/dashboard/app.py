@@ -1,8 +1,18 @@
 """Streamlit entry point for the local historical dashboard."""
 
+import os
+import sqlite3
 from pathlib import Path
 
 from price_action_lab.dashboard.chart import CHART_CONFIG, build_figure
+from price_action_lab.dashboard.pattern_demo import pattern_demos
+from price_action_lab.dashboard.pattern_panel import (
+    WORKSPACES,
+    pattern_controls,
+    render_workspace,
+)
+from price_action_lab.dashboard.pattern_store import PatternStore
+from price_action_lab.dashboard.pattern_view import digest, pattern_run, series_scope
 from price_action_lab.dashboard.style import CHART_STATE, HEADER
 from price_action_lab.dashboard.view import chart_view
 from price_action_lab.data.aggregation import Timeframe
@@ -27,7 +37,8 @@ def main() -> None:
     )
     st.html(HEADER)
     st.html(CHART_STATE, unsafe_allow_javascript=True)
-    datasets = list(st.cache_data(demo_datasets)())
+    workshops = st.cache_data(pattern_demos)()
+    datasets = [item.dataset for item in workshops] + list(st.cache_data(demo_datasets)())
     store = LocalStore(Path("data/historical"))
     for path in store.files():
         try:
@@ -80,7 +91,6 @@ def main() -> None:
     provenance = dataset.provenance
     coverage = dataset.coverage
     status = "**Synthetic data**" if provenance.synthetic else "**Historical data**"
-    st.caption(f"{status} · {provenance.provider} · v{provenance.version} · Bar times in UTC")
     with st.sidebar.expander("Dataset details"):
         st.caption(
             f"{provenance.source} · {provenance.adjustment.replace('_', ' ')} · "
@@ -101,10 +111,50 @@ def main() -> None:
         st.info("No scheduled candle closes for the selected dates and timeframe.")
         return
     gaps = len(view.scheduled_closes) - len(view.points)
-    if gaps:
-        st.warning(
-            f"{gaps:,} unavailable candles in this range. See × markers on the volume panel."
-        )
+    timeframe = TIMEFRAMES[timeframe_label]
+    scope = st.cache_data(series_scope)(dataset, timeframe)
+    series = digest(scope)
+    demo = next((item for item in workshops if item.dataset is dataset), None)
+    ledger = PatternStore(
+        Path(os.environ.get("PAL_PATTERN_LEDGER", "data/patterns/review.sqlite3"))
+    )
+    try:
+        edits, reviews = (ledger.records(series, kind) for kind in ("context", "review"))
+    except (OSError, ValueError, sqlite3.Error) as error:
+        st.error(f"Unable to read the local pattern ledger: {error}")
+        return
+    pattern_control, context_control, workspace_control = st.columns(
+        (1, 1.2, 2.8), vertical_alignment="bottom"
+    )
+    if st.session_state.pop("open_manual_context", False):
+        st.session_state["pattern_context_mode"] = "Manual retrospective"
+    mode = context_control.selectbox(
+        "Context source", ("Dataset preset", "Manual retrospective"), key="pattern_context_mode"
+    )
+    workspace = workspace_control.radio(
+        "Pattern workspace", WORKSPACES, horizontal=True, label_visibility="collapsed"
+    )
+    labels, layers, pick = pattern_controls(st, pattern_control)
+    retrospective = mode == "Manual retrospective"
+    if retrospective:
+        timing = "Manual retrospective context · structural review only; no historical eligibility"
+    elif demo:
+        timing = "Scripted synthetic context · assumed trigger timing"
+    else:
+        timing = "No preset context · use Qualify context to define a retrospective range"
+    gap_status = f" · **{gaps:,} unavailable** (× in volume)" if gaps else ""
+    st.caption(
+        f"{status} · {provenance.provider} · v{provenance.version} · UTC · {timing}{gap_status}"
+    )
+    run = st.cache_data(pattern_run)(
+        dataset,
+        timeframe,
+        scope,
+        demo.contexts if demo else (),
+        edits if retrospective else None,
+        demo_tick=demo.tick if demo else None,
+    )
+    rows = run.visible(view.scheduled_closes)
     revision = f"{selected}|{timeframe_label}|{dates}|{reset}"
     figure = build_figure(
         view,
@@ -113,9 +163,33 @@ def main() -> None:
         show_ema=show_ema,
         levels=tuple(levels),
         revision=revision,
+        pattern_rows=rows,
+        pattern_labels=tuple(labels),
+        pattern_layers=tuple(layers),
+        pick_candles=pick,
     )
-    st.plotly_chart(
-        figure, width="stretch", theme=None, config=CHART_CONFIG, key=f"chart-{revision}"
+    selection = {"on_select": "rerun", "selection_mode": "points"} if pick else {}
+    response = st.plotly_chart(
+        figure,
+        width="stretch",
+        theme=None,
+        config=CHART_CONFIG,
+        key=f"chart-{revision}",
+        **selection,
+    )
+    render_workspace(
+        st,
+        workspace,
+        run,
+        rows,
+        view.scheduled_closes,
+        response if pick else None,
+        series,
+        ledger,
+        edits,
+        reviews,
+        retrospective,
+        revision,
     )
 
 
