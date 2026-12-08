@@ -21,7 +21,8 @@ jobs:
       - run: .venv/bin/python -m pip check
       - run: .venv/bin/python -m ruff check .
       - run: .venv/bin/python -m ruff format --check .
-      - run: .venv/bin/python -m pytest
+      - name: Run core suite before optional extras
+        run: .venv/bin/python -m pytest -ra
       - name: Install dashboard and Parquet integration extras
         run: >-
           .venv/bin/python -m pip install --index-url https://pypi.org/simple

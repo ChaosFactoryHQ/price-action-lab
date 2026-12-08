@@ -87,6 +87,7 @@ def test_demo_covers_both_counts_and_authored_timing(demo):
 
 @pytest.mark.parametrize("timeframe", [Timeframe.M15, Timeframe.M30, Timeframe.DAILY])
 def test_overlays_use_exact_candle_or_missing_slot_positions(demo, timeframe):
+    pytest.importorskip("plotly.graph_objects")
     view = candles(demo, timeframe)
     run = run_demo(demo, timeframe)
     rows = run.visible(view.scheduled_closes)
@@ -127,6 +128,7 @@ def test_overlays_use_exact_candle_or_missing_slot_positions(demo, timeframe):
 
 
 def test_raw_labels_and_separate_categorical_markers(demo):
+    pytest.importorskip("plotly.graph_objects")
     view = candles(demo, Timeframe.M15)
     rows = run_demo(demo).rows
     figure = build_figure(
