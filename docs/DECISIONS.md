@@ -35,3 +35,41 @@ CI retains the core checks, then installs the dashboard extra with the developme
 - The normalized contract accepts finalized one-minute bars for positive-price instruments and whole-number volume. Versioned JSON snapshots and in-memory processing are intended for bounded datasets. Evaluate indexed or columnar storage when larger datasets require it.
 - Chart zoom and trend lines are in-memory browser state. Reloading the page clears them. Persistent drawings and replay controls can build on the chart's cutoff-aware view interface.
 - The dashboard's direct dependencies have exact pins. Its additional transitive dependencies are resolved at installation. Record a fully resolved environment for reproducible research runs.
+
+## Phase 2B bar-counting engine
+
+Use one directional state machine over scheduled slots and explicit context events. The detector is a pure replay interface with immutable, versioned output. First-observed revisions are authoritative for a run and later changes are recorded separately. Emit structural, entry-evidence, ambiguity and reset events independently, including on a bar which both qualifies as an attempt and closes through an enabled anchor. Limit standard display labels to 1–4 and retain raw ordinals and successive-attempt relations.
+
+Default to one next scheduled slot for candidate eligibility, no anchor automation, no assumption about equal-time ordering and no assumed processing latency. Availability quality is explicit and unknown historical availability requires a conservative receipt. The detector operates independently of Streamlit and Plotly. The [bar-counting specification](phase-2a/BAR_COUNTING.md) records the transition rules, unresolved research policies and implementation limits.
+
+
+## Phase 2C dashboard verification
+
+The dashboard calls the Phase 2B detector through a snapshot adapter. It uses the
+existing schedule to bind events to UTC candle IDs. Plotly uses compressed display
+coordinates only for rendering. Labels, generic structural markers, candidate and
+entry evidence, ambiguity, and resets can be controlled independently. The supplied
+15-minute workshops explicitly assume their synthetic opening and receipt order.
+
+Manual qualification is a distinct retrospective replay. Edits are versioned by
+dataset fingerprint and timeframe. The latest covering edit provides context, and
+a change of edit starts a fresh correction. A manual run's event availability is
+bounded below by the recorded edit time and it does not claim historical trigger
+eligibility. CSV and JSON carry context, policy settings and a policy fingerprint
+alongside detector and dataset versions.
+
+The local SQLite ledger is append-only through the application's write API. Generated
+events are recomputed and review records retain the original proposal, decision,
+reason, timestamps and supersession link. Changing context or detector inputs creates
+a new run identity, so earlier reviews remain visible in history without counting
+as current decisions. The ledger serves a local workstation. Reviewer identities,
+independent adjudication, shared synchronization, and manual review overlays on the
+price chart remain future work.
+
+## Phase 2 limitations
+
+- The detector requires explicit qualification and correction boundaries. Automated trend or range recognition, wedges, double tops and double bottoms remain outside the implemented scope. Alternative anchor, ambiguity and candidate-window policies are research variants.
+- OHLC cannot establish the order of both strict extremes within an outside bar or precise intrabar timing. The detector preserves ambiguity and independently supported threshold observations. The synthetic workshop's timing is assumed. Retrospective manual context cannot establish historical eligibility, and a trigger observation does not establish a fill.
+- Real-provider availability, corrections, venue calendars, and tick metadata require validation before historical execution research. Phase 2 currently replays a bounded snapshot from its inputs for each run and has no persisted incremental checkpoint.
+- The SQLite ledger is local to one workstation. Manual reviews remain in history without changing the detector or replacing its chart annotations. Reviewer identities, blind review and adjudication workflows remain future work. Zoom and trend lines are browser-tab state.
+- Phase 2 contains no order simulation, performance evaluation, or profitability estimates.

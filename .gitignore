@@ -230,3 +230,12 @@ __marimo__/
 /credentials/
 /data/
 /artifacts/
+
+# Local SQLite ledgers (including WAL and journal sidecars) and Finder metadata
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.DS_Store
